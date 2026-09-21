@@ -50,6 +50,8 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
 })();
 
 // ===== Dados estruturados (Schema.org) para páginas de produto =====
+// Corrigido em 21/09/2026: agora captura TODAS as variações de preço (ml)
+// da página e gera um Offer por variação, em vez de pegar só a primeira.
 (function(){
   function addProductSchema(){
     if(!document.body.classList.contains('pagina-produto')) return;
@@ -57,9 +59,13 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
     var h1=document.querySelector('h1');
     if(!h1) return;
     var name=h1.textContent.trim();
-    var priceEl=document.querySelector('.preco-promocional[data-sell-price]');
-    var price=priceEl?priceEl.getAttribute('data-sell-price'):null;
-    if(!price) return;
+
+    // Busca todos os elementos de preço com data-sell-price na página.
+    // Produtos com variação (50ml, 80ml, etc) têm um bloco por opção.
+    var priceEls=document.querySelectorAll('.preco-promocional[data-sell-price]');
+    if(!priceEls.length) priceEls=document.querySelectorAll('[data-sell-price]');
+    if(!priceEls.length) return;
+
     var imgTag=document.querySelector('meta[property="og:image"]');
     var image=imgTag?imgTag.getAttribute('content'):'';
     var descTag=document.querySelector('meta[name="description"]')||document.querySelector('meta[property="og:description"]');
@@ -70,6 +76,27 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
     var url=canonical?canonical.getAttribute('href'):location.href;
     var skuMatch=document.body.innerText.match(/C[oó]digo:\s*([A-Z0-9]+)/);
     var sku=skuMatch?skuMatch[1]:'';
+
+    // Monta uma Offer por preço único encontrado na página.
+    var seen={};
+    var offers=[];
+    priceEls.forEach(function(el,i){
+      var price=el.getAttribute('data-sell-price');
+      if(!price||seen[price]) return;
+      seen[price]=true;
+      var offerSku=priceEls.length>1?(sku+'-var'+(i+1)):sku;
+      offers.push({
+        "@type":"Offer",
+        "url":url,
+        "priceCurrency":"BRL",
+        "price":price,
+        "availability":"https://schema.org/InStock",
+        "itemCondition":"https://schema.org/NewCondition",
+        "sku":offerSku
+      });
+    });
+    if(!offers.length) return;
+
     var data={
       "@context":"https://schema.org/",
       "@type":"Product",
@@ -78,14 +105,7 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
       "description":description,
       "sku":sku,
       "brand":{"@type":"Brand","name":brand},
-      "offers":{
-        "@type":"Offer",
-        "url":url,
-        "priceCurrency":"BRL",
-        "price":price,
-        "availability":"https://schema.org/InStock",
-        "itemCondition":"https://schema.org/NewCondition"
-      }
+      "offers":offers.length>1?offers:offers[0]
     };
     var script=document.createElement('script');
     script.type='application/ld+json';
