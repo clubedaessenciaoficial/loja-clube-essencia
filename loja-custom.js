@@ -10,8 +10,128 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
   document.body.appendChild(div);
 })();
 
-// ===== Botão PIX 10% OFF / Comprar pelo WhatsApp =====
-(()=>{let w=(n,l,t)=>{let a=document.createElement('a');a.className='botao-pix';a.target='_blank';a.style.cssText='display:block!important;background:#159447!important;color:#fff!important;text-align:center;font-weight:900!important';a.href='https://wa.me/5544998684838?text='+encodeURIComponent('Olá! Quero '+n+' com 10% de desconto no PIX. '+l);a.innerHTML=t;return a};function p(){document.querySelectorAll('.pagina-produto .comprar .botao-comprar:not([data-px])').forEach(b=>{b.dataset.px=1;b.before(w(document.querySelector('h1')?.innerText||'este produto',location.href,'⚡ COMPRAR COM PIX<small>10% de desconto via WhatsApp</small>'))});document.querySelectorAll('.listagem-item').forEach(i=>{let n=i.querySelector('.nome-produto'),p=i.querySelector('.precos-wrap');if(n&&p&&!i.querySelector('.botao-pix')){p.after(w(n.innerText,n.href,'PIX 10% OFF<small>Comprar pelo WhatsApp</small>'))}});let r=document.querySelector('.tabela-carrinho .total')?.closest('tr');if(r&&!document.querySelector('.av-pix')){let q=document.createElement('tr');q.innerHTML='<td colspan=6></td>';let a=w('meu carrinho',location.href,'💸 10% OFF NO PIX<small>Exclusivo no WhatsApp • Clique para solicitar</small>');a.className+=' av-pix';q.firstChild.append(a);r.before(q)}}document.readyState==='loading'?document.addEventListener('DOMContentLoaded',p):p();setTimeout(p,1200)})();
+// ===== Botão PIX (WhatsApp) mostrando o desconto e o valor final =====
+// Ajuste aqui: número do WhatsApp (com 55 + DDD) e % de desconto no PIX.
+(function(){
+  var CFG={whats:'5544998684838',desc:10};
+
+  var brl=function(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})};
+  var num=function(s){var n=parseFloat(String(s||'').replace(/[^\d,]/g,'').replace(',','.'));return isNaN(n)?0:n};
+  var vis=function(e){return !!(e&&(e.offsetWidth||e.offsetHeight||e.getClientRects().length))};
+  var calc=function(preco){var d=Math.round(preco*CFG.desc)/100;return {desc:d,final:preco-d}};
+
+  // Lê o preço de venda (primeiro valor visível dentro do bloco informado)
+  function precoDe(root){
+    var els=root.querySelectorAll('[data-sell-price]');
+    for(var i=0;i<els.length;i++){
+      if(vis(els[i])){var v=parseFloat(els[i].getAttribute('data-sell-price'));if(v>0)return v}
+    }
+    var t=root.querySelector('.preco-promocional,.preco-venda');
+    return t?num(t.textContent):0;
+  }
+
+  // Variação escolhida (ex.: 50ml), quando existir um seletor na página
+  function variacao(){
+    var o=document.querySelector('.pagina-produto .atributos select option:checked');
+    if(o&&o.value&&!/selecion/i.test(o.textContent))return o.textContent.trim();
+    var s=document.querySelector('.pagina-produto .atributos .selecionado');
+    return s?s.textContent.trim():'';
+  }
+
+  // Mensagem do WhatsApp: já vai com valor, desconto e total no PIX
+  function msg(nome,link,preco,extra){
+    var t='Olá! Quero '+nome+(extra?' ('+extra+')':'')+' com '+CFG.desc+'% de desconto no PIX.';
+    if(preco>0){
+      var c=calc(preco);
+      t+='\n\nValor: '+brl(preco)+'\nDesconto PIX ('+CFG.desc+'%): -'+brl(c.desc)+'\nTotal no PIX: '+brl(c.final);
+    }
+    return t+'\n\n'+link;
+  }
+  var url=function(m){return 'https://wa.me/'+CFG.whats+'?text='+encodeURIComponent(m)};
+
+  function botao(html,getMsg){
+    var a=document.createElement('a');
+    a.className='botao-pix';a.target='_blank';a.rel='noopener';
+    a.style.cssText='display:block!important;background:#159447!important;color:#fff!important;text-align:center;font-weight:900!important';
+    a.innerHTML=html;
+    a.href=url(getMsg());
+    a.addEventListener('click',function(){a.href=url(getMsg())}); // recalcula na hora do clique
+    return a;
+  }
+
+  // ---- Página do produto: caixa "Pix com X% de desconto" ----
+  function produto(){
+    document.querySelectorAll('.pagina-produto .comprar .botao-comprar:not([data-px])').forEach(function(b){
+      b.dataset.px=1;
+      var nome=function(){return (document.querySelector('h1')||{}).innerText||'este produto'};
+      var root=document.querySelector('.pagina-produto')||document;
+      var getMsg=function(){return msg(nome(),location.href,precoDe(root),variacao())};
+
+      var box=document.createElement('div');
+      box.className='pix-box';
+      box.style.cssText='margin:14px 0;padding:14px;border:1px solid #cfe3d6;border-radius:10px;background:#f1f8f3;text-align:center';
+      box.innerHTML='<div class="pix-tit" style="font-size:14px;font-weight:700;color:#1d4d2f"></div>'+
+        '<div class="pix-val" style="font-size:26px;font-weight:800;color:#14361f;margin:2px 0 10px"></div>';
+      var a=botao('<i class="fa fa-whatsapp" style="font-size:1.3em;vertical-align:middle;margin-right:8px"></i>Comprar pelo WhatsApp',getMsg);
+      a.style.cssText+=';padding:14px 12px;border-radius:8px;font-size:17px;text-decoration:none';
+      var nota=document.createElement('div');
+      nota.style.cssText='font-size:12px;font-weight:700;color:#14361f;margin-top:10px';
+      nota.textContent='Condição mediante confirmação no WhatsApp';
+      box.appendChild(a);box.appendChild(nota);
+      b.before(box);
+
+      // mantém valor e link atualizados quando troca a variação
+      var atualiza=function(){
+        var p=precoDe(root),tit=box.querySelector('.pix-tit'),val=box.querySelector('.pix-val');
+        tit.textContent='Pix com '+CFG.desc+'% de desconto';
+        val.textContent=p>0?brl(calc(p).final):'';
+        val.style.display=p>0?'':'none';
+        a.href=url(getMsg());
+      };
+      atualiza();
+      setInterval(atualiza,600);
+    });
+  }
+
+  // ---- Listagem (home/categorias): linha com o valor no PIX + botão ----
+  function listagem(){
+    document.querySelectorAll('.listagem-item').forEach(function(i){
+      var n=i.querySelector('.nome-produto'),p=i.querySelector('.precos-wrap');
+      if(!n||!p||i.querySelector('.botao-pix'))return;
+      var preco=precoDe(i);
+      var getMsg=function(){return msg(n.innerText.trim(),n.href,preco)};
+      var wrap=document.createElement('div');
+      if(preco>0){
+        var l=document.createElement('div');
+        l.style.cssText='text-align:center;font-weight:800;color:#159447;margin:6px 0';
+        l.textContent='no PIX: '+brl(calc(preco).final);
+        wrap.appendChild(l);
+      }
+      wrap.appendChild(botao('PIX '+CFG.desc+'% OFF<small>Comprar pelo WhatsApp</small>',getMsg));
+      p.after(wrap);
+    });
+  }
+
+  // ---- Carrinho: botão com total e desconto na mensagem ----
+  function carrinho(){
+    var tot=document.querySelector('.tabela-carrinho .total'),r=tot&&tot.closest('tr');
+    if(!r||document.querySelector('.av-pix'))return;
+    var q=document.createElement('tr');
+    q.innerHTML='<td colspan=6></td>';
+    var getMsg=function(){
+      var t=document.querySelector('.tabela-carrinho .total');
+      return msg('meu carrinho',location.href,t?num(t.textContent):0);
+    };
+    var a=botao('💸 '+CFG.desc+'% OFF NO PIX<small>Exclusivo no WhatsApp • Clique para solicitar</small>',getMsg);
+    a.className+=' av-pix';
+    q.firstChild.append(a);
+    r.before(q);
+  }
+
+  function run(){produto();listagem();carrinho()}
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',run):run();
+  setTimeout(run,1200);
+})();
 
 // ===== Corrige o texto truncado dos depoimentos, usando o nome como referência =====
 (function(){
