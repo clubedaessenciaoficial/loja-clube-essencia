@@ -93,7 +93,7 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
     });
   }
 
-  // ---- Listagem (home/categorias): linha com o valor no PIX + botão ----
+  // ---- Listagem (home/categorias): mesma caixa da página do produto, compacta ----
   function listagem(){
     document.querySelectorAll('.listagem-item').forEach(function(i){
       var n=i.querySelector('.nome-produto'),p=i.querySelector('.precos-wrap');
@@ -101,13 +101,19 @@ var avisoConfig='';var v=2;var logoDesktop=220;var logoMobile=38;var desejos=tru
       var preco=precoDe(i);
       var getMsg=function(){return msg(n.innerText.trim(),n.href,preco)};
       var wrap=document.createElement('div');
+      wrap.className='pix-box pix-box-lista';
+      wrap.style.cssText='margin:8px 0;padding:8px;border:1px solid #cfe3d6;border-radius:8px;background:#f1f8f3;text-align:center';
       if(preco>0){
-        var l=document.createElement('div');
-        l.style.cssText='text-align:center;font-weight:800;color:#159447;margin:6px 0';
-        l.textContent='no PIX: '+brl(calc(preco).final);
-        wrap.appendChild(l);
+        wrap.innerHTML='<div style="font-size:12px;font-weight:700;color:#1d4d2f">Pix com '+CFG.desc+'% de desconto</div>'+
+          '<div style="font-size:19px;font-weight:800;color:#14361f;margin:1px 0 7px">'+brl(calc(preco).final)+'</div>';
       }
-      wrap.appendChild(botao('PIX '+CFG.desc+'% OFF<small>Comprar pelo WhatsApp</small>',getMsg));
+      var a=botao('<i class="fa fa-whatsapp" style="font-size:1.25em;vertical-align:middle;margin-right:6px"></i>Comprar pelo WhatsApp',getMsg);
+      a.style.cssText+=';padding:9px 6px;border-radius:6px;font-size:13px;text-decoration:none';
+      wrap.appendChild(a);
+      var nota=document.createElement('div');
+      nota.style.cssText='font-size:10px;font-weight:700;color:#14361f;margin-top:6px';
+      nota.textContent='Condição mediante confirmação no WhatsApp';
+      wrap.appendChild(nota);
       p.after(wrap);
     });
   }
